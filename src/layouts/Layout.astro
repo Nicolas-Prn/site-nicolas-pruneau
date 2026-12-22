@@ -1,68 +1,64 @@
 ---
 import "../styles/global.css";
-import frauncesUrl from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
-import plexSansUrl from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import { getImage } from "astro:assets";
+import displayUrl from "@fontsource-variable/radio-canada-big/files/radio-canada-big-latin-wght-normal.woff2?url";
+import textUrl from "@fontsource-variable/radio-canada/files/radio-canada-latin-wght-normal.woff2?url";
+import day from "../assets/machine/day.webp";
+import { links } from "../data/copy.js";
 
-interface Props {
-	title?: string;
-	description?: string;
-}
-
-const {
-	title = "Nicolas Pruneau",
-	description = "Nicolas Pruneau, étudiant ingénieur civil en informatique — sites web et outils sur mesure pour indépendants, commerces, ASBL et jeunes entreprises. Mons et Binche, ou à distance.",
-} = Astro.props;
+const title = "Nicolas Pruneau, outils internes et prototypes sur mesure";
+const description =
+	"Étudiant ingénieur civil en informatique à l’ULB, à Bruxelles, je construis des outils internes et des prototypes pour des indépendants, des PME et des ASBL.";
+const site = "https://nicolas-pruneau.com/";
+const card = await getImage({
+	src: day,
+	width: 1200,
+	height: 630,
+	fit: "cover",
+	position: "bottom",
+	format: "jpg",
+	quality: 84,
+});
 
 const structuredData = {
 	"@context": "https://schema.org",
 	"@type": "Person",
 	name: "Nicolas Pruneau",
-	url: "https://nicolas-pruneau.com",
-	jobTitle: "Ingénieur civil en informatique",
-	sameAs: [
-		"https://github.com/Nicolas-Prn",
-		"https://www.linkedin.com/in/nicolas-pruneau-589a63318/",
-	],
+	url: site,
+	email: `mailto:${links.email}`,
+	description: "Étudiant en première année de master d’ingénieur civil en informatique à l’Université libre de Bruxelles.",
+	affiliation: { "@type": "CollegeOrUniversity", name: "Université libre de Bruxelles", url: "https://www.ulb.be/" },
+	address: { "@type": "PostalAddress", addressLocality: "Bruxelles", addressCountry: "BE" },
+	knowsLanguage: "fr",
+	sameAs: [links.github, links.linkedin],
 };
 ---
 
-<html lang="fr">
+<!doctype html>
+<html lang="fr-BE">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="theme-color" content="#3a2418" />
-		<link rel="canonical" href="https://nicolas-pruneau.com/" />
-		<link rel="preload" as="font" type="font/woff2" href={frauncesUrl} crossorigin />
-		<link rel="preload" as="font" type="font/woff2" href={plexSansUrl} crossorigin />
 		<title>{title}</title>
 		<meta name="description" content={description} />
+		<link rel="canonical" href={site} />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<meta name="theme-color" content="#8f9ba1" />
+		<link rel="preload" as="font" type="font/woff2" href={displayUrl} crossorigin />
+		<link rel="preload" as="font" type="font/woff2" href={textUrl} crossorigin />
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
-		<meta property="og:url" content="https://nicolas-pruneau.com/" />
-		<meta property="og:locale" content="fr_FR" />
-		<meta name="twitter:card" content="summary" />
+		<meta property="og:url" content={site} />
+		<meta property="og:locale" content="fr_BE" />
+		<meta property="og:image" content={new URL(card.src, site).href} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
 		<script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 	</head>
 	<body>
 		<slot />
-		<script>
-			import {
-				initFaq,
-				initOriginFill,
-				initContactDock,
-				initMeasure,
-				initSheets,
-				initContactForm,
-			} from "../scripts/interactions";
-			initFaq();
-			initOriginFill();
-			initContactDock();
-			initContactForm();
-			initMeasure();
-			initSheets();
-		</script>
 	</body>
 </html>

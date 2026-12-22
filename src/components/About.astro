@@ -1,0 +1,74 @@
+---
+import { Picture } from "astro:assets";
+import portrait from "../assets/portrait.jpg";
+import { copy, links } from "../data/copy.js";
+const { about } = copy;
+---
+
+<section class="about">
+	<Picture
+		src={portrait}
+		formats={["avif", "webp"]}
+		widths={[300, 443]}
+		sizes="(max-width: 899px) 60vw, 340px"
+		quality={80}
+		alt={about.portrait}
+	/>
+	<div>
+		<h2>{about.title}</h2>
+		<div class="flow body">
+			{about.body.map((p: string) => <p>{p}</p>)}
+			<div class="tools">
+				<p>{about.tools}</p>
+				<ul>
+					{about.projects.map((p: { href: string; text: string }) => (
+						<li><a href={p.href} target="_blank" rel="noopener">{p.text}</a></li>
+					))}
+				</ul>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	.about {
+		display: grid;
+		gap: 2.5rem clamp(2rem, 6vw, 6rem);
+		padding: var(--section) var(--gutter);
+		background: var(--plaster-shade);
+	}
+
+	.about :global(img) {
+		width: min(60vw, 340px);
+		height: auto;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		object-position: 50% 30%;
+	}
+
+	.body {
+		max-width: var(--measure);
+		margin-top: clamp(1.8rem, 3.5vw, 3rem);
+	}
+
+	.tools ul {
+		display: grid;
+		gap: 0.5rem;
+		margin-top: 0.7rem;
+		list-style: none;
+	}
+
+	h2 {
+		max-width: 12em;
+	}
+
+	@media (min-width: 900px) {
+		.about {
+			grid-template-columns: 5fr 7fr;
+		}
+
+		.about :global(picture) {
+			justify-self: end;
+		}
+	}
+</style>

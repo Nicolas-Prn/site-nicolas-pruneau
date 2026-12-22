@@ -1,0 +1,118 @@
+---
+import { Picture } from "astro:assets";
+import twice from "../assets/machine/twice.webp";
+import crank from "../assets/machine/crank.webp";
+import pile from "../assets/machine/pile.webp";
+import { copy } from "../data/copy.js";
+const { work } = copy;
+const views = [
+	{ src: twice, alt: "Des factures, des commandes et des contrats rangés dans trois casiers en bouleau." },
+	{ src: crank, alt: "La roue en bouleau et sa manivelle bleue. Des documents passent derrière la loupe." },
+	{ src: pile, alt: "Un tas de documents en désordre, dont une feuille bleue qui dépasse." },
+];
+---
+
+<section class="work" id="travail">
+	<h2>{work.title}</h2>
+	<ul>
+		{
+			work.items.map((item: { situation: string; answer: string }, i: number) => (
+				<li>
+					<Picture
+						src={views[i].src}
+						alt={views[i].alt}
+						formats={["avif", "webp"]}
+						widths={[500, 800, 1200, 1800]}
+						sizes="(max-width: 899px) 100vw, 58vw"
+						quality={68}
+					/>
+					<div>
+						<h3>{item.situation}</h3>
+						<p>{item.answer}</p>
+					</div>
+				</li>
+			))
+		}
+	</ul>
+	<p class="closing">{work.closing}</p>
+</section>
+
+<style>
+	.work {
+		padding: var(--section) 0;
+	}
+
+	h2,
+	li > div,
+	.closing {
+		padding: 0 var(--gutter);
+	}
+
+	ul {
+		display: grid;
+		gap: clamp(3.5rem, 9vw, 8.5rem);
+		margin-top: clamp(2.5rem, 6vw, 5.5rem);
+		list-style: none;
+	}
+
+	li {
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	li :global(img) {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+	}
+
+	h3 {
+		font-size: clamp(1.6rem, 1.1rem + 2vw, 2.9rem);
+		line-height: 1.08;
+		letter-spacing: -0.022em;
+	}
+
+	li p {
+		max-width: 29rem;
+		margin-top: 1.1rem;
+	}
+
+	.closing {
+		box-sizing: content-box;
+		max-width: 44rem;
+		margin-top: clamp(4rem, 9vw, 8.5rem);
+		font-size: clamp(1.2rem, 1rem + 0.8vw, 1.65rem);
+		line-height: 1.42;
+	}
+
+	/* Pictures run off the page, on the side the light comes from or leaves by. */
+	@media (min-width: 900px) {
+		li {
+			grid-template-columns: 58vw 1fr;
+			align-items: end;
+			gap: 0;
+		}
+
+		li:nth-child(2) {
+			grid-template-columns: 1fr 50vw;
+		}
+
+		li:nth-child(2) > :global(picture) {
+			order: 1;
+		}
+
+		li:nth-child(3) {
+			grid-template-columns: 60vw 1fr;
+		}
+
+		li:nth-child(3) :global(img) {
+			aspect-ratio: 16 / 10;
+		}
+
+		.closing {
+			margin-left: auto;
+			margin-right: auto;
+		}
+	}
+</style>
