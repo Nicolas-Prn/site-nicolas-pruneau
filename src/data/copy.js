@@ -24,11 +24,10 @@ export const links = {
 export const copy = typeset({
 	hero: {
 		title: "Montrez-moi ce que vous refaites chaque semaine.",
-		lead: "Je suis Nicolas Pruneau, étudiant ingénieur civil en informatique à Bruxelles. Je construis des outils internes et des prototypes pour des indépendants, des PME et des ASBL.",
+		lead: "Je suis Nicolas Pruneau, étudiant ingénieur civil en informatique à Bruxelles. Je construis des outils internes et des prototypes.",
 		action: "Me décrire votre situation",
 		hint: "Tournez la manivelle",
 		again: "Recommencer",
-		label: "Machine et documents imaginés pour cette page.",
 	},
 	parts: {
 		title: "Un bon outil sait aussi s'arrêter.",
@@ -76,14 +75,9 @@ export const copy = typeset({
 			"Une correspondance reste une piste. C'est une personne qui vérifie et qui décide.",
 		],
 		demo: {
-			people: ["Nom A", "Nom B", "Nom C", "Nom D", "Nom E", "Nom F"],
-			sources: ["Source 1", "Source 2", "Source 3", "Source 4"],
-			tray: "Un plateau de noyer percé de vingt-quatre creux, un par recherche.",
-			caption: "Démonstration conçue pour cette page, avec des données fictives.",
-			idle: "Six noms, quatre sources : vingt-quatre recherches à faire à la main.",
+			board: "Un panneau en bois : six noms en lignes, quatre sources en colonnes, et une fiche vierge pour chaque recherche.",
 			action: "Lancer les recherches",
-			again: "Recommencer",
-			done: "Vingt-trois recherches sans correspondance. Une piste à vérifier par une personne.",
+			done: "Les fiches se sont retournées. Vingt-trois recherches n'ont rien donné. Une fiche bleue reste à vérifier par une personne : nom D, source 3.",
 		},
 	},
 	serra: {
@@ -96,7 +90,7 @@ export const copy = typeset({
 		],
 		stage: "Start U Cup 4, à l'UMONS, le 12 mars 2026.",
 		stageLink: "Lire l'article de l'UMONS",
-		prize: "Deuxième place à la finale StarTech 2025.",
+		prize: "Prix Wallonie Entreprendre à la finale StarTech 2025.",
 		prizeLink: "Voir la publication LinkedIn",
 	},
 	about: {
@@ -107,7 +101,7 @@ export const copy = typeset({
 			"Je travaille seul, en parallèle de mes études. Ma disponibilité varie, alors nous en parlons avant de commencer.",
 		],
 		portrait: "Portrait de Nicolas Pruneau",
-		tools: "Quatre outils nés de ma vie d'étudiant sont publics :",
+		tools: "Quatre outils parmi tant d'autres :",
 		projects: [
 			{ href: links.moodle, text: "Consulter ses cours Moodle depuis un assistant IA" },
 			{ href: links.roamer, text: "Réserver une salle à l'ULB ou à la VUB de la même façon" },

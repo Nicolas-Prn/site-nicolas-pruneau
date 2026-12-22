@@ -12,11 +12,12 @@ case "${1:-all}" in
 		job still --out "$OUT/evening.png" --samples 256 --frame 160 --evening
 		;;
 	details) for n in twice crank pile; do job detail --name "$n" --out "$OUT/$n.png" --samples 128; done ;;
-	tray)
-		job tray --out "$OUT/tray-empty.png" --samples 128
-		job tray --filled --out "$OUT/tray-full.png" --samples 128
+	board)
+		for i in 0 1 2 3 4 5 6 7 8; do [ -f "$OUT/board-$i.png" ] || job board --phase "$i" --out "$OUT/board-$i.png" --samples "$([ "$i" = 0 ] && echo 160 || echo 80)"; done
+		job board --pressed --out "$OUT/board-pressed.png" --samples 128
 		;;
+	done) job still --frame 160 --rect 1000,1180,2720,2140 --scale 200 --samples 96 --out "$OUT/done.png" ;;
 	line) job line --out "$OUT/line" --rect 1040,1260,3100,2120 --scale 70 "${@:2}" ;;
 	drop) job drop --out "$OUT/drop" --scale 70 "${@:2}" ;;
-	all) for part in stills details tray line drop; do "$0" "$part"; done ;;
+	all) for part in stills details board done line drop; do "$0" "$part"; done ;;
 esac

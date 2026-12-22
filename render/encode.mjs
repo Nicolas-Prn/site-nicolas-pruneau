@@ -7,7 +7,7 @@
  *
  * Usage: node render/encode.mjs [rendersDir]
  */
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -65,10 +65,32 @@ await rm(target, { recursive: true, force: true });
 for (const size of Object.keys(SIZES)) await mkdir(path.join(target, size), { recursive: true });
 await mkdir(stills, { recursive: true });
 await Promise.all(
-	["day", "evening", "twice", "crank", "pile", "tray-empty", "tray-full"].map((name) =>
+	["day", "evening", "twice", "crank", "pile"].map((name) =>
 		sharp(path.join(source, `${name}.png`)).webp({ quality: 92, effort: 5 }).toFile(path.join(stills, `${name}.webp`)),
 	),
 );
+
+await sharp(path.join(source, "done.png")).webp({ quality: 88, effort: 5 }).toFile(path.join(stills, "done.webp"));
+await sharp(path.join(source, "board-0.png")).webp({ quality: 92, effort: 5 }).toFile(path.join(stills, "board.webp"));
+
+/* Lookup board: the cells at every turning phase, and the button pushed in. */
+const board = JSON.parse(await readFile(path.resolve(import.meta.dirname, "../src/data/board.json"), "utf8"));
+const [bw, bh] = board.size;
+const window = (x0, y0, x1, y1) => ({
+	left: Math.round((x0 * bw) / 100),
+	top: Math.round((y0 * bh) / 100),
+	width: Math.round(((x1 - x0) * bw) / 100),
+	height: Math.round(((y1 - y0) * bh) / 100),
+});
+const [bx, by, br] = board.button;
+const reach = br * 1.15;
+await mkdir(path.join(target, "board"), { recursive: true });
+for (let i = 0; i < board.phases; i++)
+	await sharp(path.join(source, `board-${i}.png`)).extract(window(...board.grid)).webp({ quality: 80, effort: 6 }).toFile(path.join(target, "board", `cards-${i}.webp`));
+await sharp(path.join(source, "board-pressed.png"))
+	.extract(window(bx - reach, by - (reach * bw) / bh, bx + reach, by + (reach * bw) / bh))
+	.webp({ quality: 86 })
+	.toFile(path.join(target, "board", "pressed.webp"));
 
 await encodeFrames(
 	"line",

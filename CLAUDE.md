@@ -27,7 +27,8 @@ La page va du jour (accueil) au soir (contact). Voir `render/README.md`.
 - Français de Belgique, vouvoiement, première personne ; « nous » pour l'équipe,
   « je » pour la contribution de Nicolas
 - Aucun client, résultat, diplôme ou témoignage inventé
-- Toute démonstration conçue pour la page est étiquetée comme telle
+- Les démonstrations n'ont pas de mention sous l'image : leurs contenus doivent donc se
+  lire d'eux-mêmes comme génériques (« Nom A », « Source 1 »), jamais comme un vrai résultat
 - Le projet de recherche automatisée reste abstrait : ni secteur, ni commanditaire,
   ni nature des données, ni sources
 

@@ -8,13 +8,14 @@ download images: there is no 3D engine, no WebGL and no GPU requirement on their
 | `papers.py` | Draws the sheets (invented contents) and extracts the label font |
 | `sorter.py` | The scene: geometry, materials, light, camera, where every sheet is at any time |
 | `render.sh` | Renders all final images into `~/renders/desk` (resumable) |
-| `encode.mjs` | Produces `src/assets/machine/*.webp` and `public/machine/{l,m}/*.webp` |
+| `encode.mjs` | Produces `src/assets/machine/*.webp` and `public/machine/{l,m,board}/*.webp` |
 
 ```bash
 uv run --with pillow --with fonttools --with brotli python render/papers.py ~/renders/papers
 uv venv ~/renders/.venv --python 3.13 && uv pip install --python ~/renders/.venv/bin/python bpy
-PY=~/renders/.venv/bin/python render/render.sh all      # stills | details | tray | line | drop
+PY=~/renders/.venv/bin/python render/render.sh all      # stills | details | board | done | line | drop
 $PY render/sorter.py points --out src/data/scene.json   # after any change to geometry, timing or camera
+$PY render/sorter.py board-points --out src/data/board.json
 node render/encode.mjs
 ```
 
@@ -44,6 +45,16 @@ The crank and gravity are independent, so they are rendered as separate layers.
 - The resting sheets and every fourth frame load once the page has finished. The others follow on the
   first scroll, press or key. Until a frame has arrived, the nearest one is shown. Narrow screens and
   slow connections get the `m` set; 2G and data saver stop at a quarter of the frames.
+
+- Close-ups move one camera (`frame()` in `bench.js`) to a window chosen for each part, with free wall
+  for its text. `done.webp`, the last frame at twice the size, fades in once the machine has settled.
+
+## The lookup board
+
+`sorter.py board` renders 24 pivoting cards at nine moments of their turn, all cells in the same phase.
+The page draws each cell from the phase it has reached (`lookup.js`), so nine pictures cover any order.
+The camera is level and shifted, which keeps the cells rectangular. The button is part of the render,
+with a real HTML button on top; `src/data/board.json` says where.
 
 ## The colour rule
 

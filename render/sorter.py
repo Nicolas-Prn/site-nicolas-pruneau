@@ -423,7 +423,7 @@ def label(text, x, y, z, size, mat):
     return finish(o, mat, None, False)
 
 
-def build(tidy=False):
+def materials():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(11)
     mats = {}
@@ -439,10 +439,18 @@ def build(tidy=False):
     mats["engraving"] = material("engraving", Base_Color=(0.03, 0.018, 0.012, 1), Roughness=0.7)[0]
     mats["wall"] = plaster("wall", (0.66, 0.69, 0.67))
     mats["glass"] = glass()
+    return mats
 
+
+def room(mats):
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 3.4, 0), rotation=(math.radians(90), 0, 0))
     finish(bpy.context.object, mats["wall"], None, False)
     box((40, 13.4, 0.5), (0, -3.4, -0.25), mats["table"], None, 0.05)
+
+
+def build(tidy=False):
+    mats = materials()
+    room(mats)
 
     # Frame
     middle = (LEFT_X + RIGHT_X) / 2
@@ -784,9 +792,6 @@ DETAILS = {
     "crank": ((0.2, -5.6, 2.3), (-1.85, -0.3, 1.45), (-1.45, -0.7, 1.0), 62, 46),
     "pile": ((-5.4, -5.4, 3.5), (-2.75, 0.0, 2.35), (-2.7, -0.05, 2.6), 66, 0),
 }
-TRAY_ROWS, TRAY_COLS, TRAY_LEAD = 6, 4, (3, 2)
-TRAY_CELL = (0.92, 0.74)
-
 
 def detail_camera(name):
     pos, target, focus, lens, _ = DETAILS[name]
@@ -802,51 +807,111 @@ def detail_camera(name):
     bpy.context.scene.camera = o
 
 
-def tray(filled):
-    """Walnut board seen from above, one drilled seat per lookup."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    w, h = TRAY_CELL[0] * TRAY_COLS, TRAY_CELL[1] * TRAY_ROWS
-    walnut = wood("walnut", (0.050, 0.022, 0.011), (0.19, 0.092, 0.045), (0.7, 7, 7), 0.4)
-    steel = material("ball", Base_Color=(0.80, 0.81, 0.82, 1), Metallic=1.0, Roughness=0.36)[0]
-    blue = material("blue", Base_Color=(0.004, 0.045, 0.62, 1), Roughness=0.12, Coat_Weight=1.0,
-                    Coat_Roughness=0.03)[0]
-    board = box((w + 2, h + 2, 0.6), (0, 0, -0.3), walnut, None, 0.01)
-    board.modifiers.clear()
-    seats = [((c - (TRAY_COLS - 1) / 2) * TRAY_CELL[0], ((TRAY_ROWS - 1) / 2 - r) * TRAY_CELL[1], r, c)
-             for r in range(TRAY_ROWS) for c in range(TRAY_COLS)]
-    cutters = []
-    for x, y, _, _ in seats:
-        cutters.append(lathe([(0, -0.16), (0.10, -0.145), (0.17, -0.10), (0.205, -0.03), (0.222, 0.0), (0.25, 0.05),
-                              (0.25, 0.2), (0, 0.2)], (x, y, 0), walnut))
-    bpy.ops.object.select_all(action="DESELECT")
-    for c in cutters:
-        c.select_set(True)
-    bpy.context.view_layer.objects.active = cutters[0]
-    bpy.ops.object.join()
-    cutter = bpy.context.object
-    bpy.context.scene.cursor.location = (0, 0, 0)
-    m = board.modifiers.new("seats", "BOOLEAN")
-    m.object, m.operation, m.solver = cutter, "DIFFERENCE", "EXACT"
-    cutter.hide_render = True
-    for x, y, r, c in seats:
-        lead = (r, c) == TRAY_LEAD
-        ball = sphere(0.19, blue if lead else steel)
-        ball.location = (x, y, 0.035)
-        ball.hide_render = not filled
-    world = bpy.data.worlds.new("w")
-    bpy.context.scene.world = world
-    world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0.70, 0.83, 1.0, 1)
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0.40
-    area("window", (-5, 4.2, 6), (0, 0, 0), (2.2, 2.6), 950, (1.0, 0.91, 0.80))
-    area("fill", (5, -4, 5), (0, 0, 0), (5, 2.2), 160, (0.8, 0.9, 1.0))
-    cam = bpy.data.cameras.new("top")
-    o = bpy.data.objects.new("top", cam)
+# --- Lookup board: one card per name and source, turned over by a button -----
+ROWS, COLS, LEAD = 6, 4, (3, 2)
+CELL = (1.06, 0.74)
+CARD = (0.95, 0.62)
+GRID = Vector((-1.62, -0.30, 1.36))  # lower left corner of the cells, on the front plane
+FLIP = (0, 24, 50, 76, 104, 132, 160, 188, 180)
+BOARD_PX = (1800, 1980)
+BOARD_WIDTH = 6.5
+BUTTON = Vector((-1.75, -0.62, 0.62))
+BUTTON_R = 0.27
+
+
+def cell_centre(r, c):
+    return Vector((GRID.x + (c + 0.5) * CELL[0], 0, GRID.z + (ROWS - r - 0.5) * CELL[1]))
+
+
+def board(phase, pressed):
+    mats = materials()
+    room(mats)
+    left, right = GRID.x - 1.06, GRID.x + COLS * CELL[0] + 0.02
+    low, high = GRID.z - 0.02, GRID.z + ROWS * CELL[1] + 0.56
+    mid, w, h = (left + right) / 2, right - left, high - low
+    front, depth = GRID.y, 0.66
+    box((w, 0.05, h), (mid, front + depth, (low + high) / 2), mats["walnut"], None, 0.01)
+    for x in (left - 0.04, right + 0.04):
+        box((0.11, depth + 0.06, h + 0.16), (x, front + depth / 2, (low + high) / 2), mats["birch"], None, 0.018)
+    for z in (low - 0.02, high + 0.02):
+        box((w + 0.10, depth + 0.056, 0.11), (mid, front + depth / 2, z), mats["birch"], None, 0.018)
+    # Solid margins that carry the labels
+    box((GRID.x - left + 0.02, depth, h + 0.02), ((left + GRID.x) / 2 - 0.01, front + depth / 2 + 0.01, (low + high) / 2), mats["birch"], None, 0.008)
+    head = high - (GRID.z + ROWS * CELL[1])
+    box((w + 0.02, depth, head + 0.02), (mid, front + depth / 2 + 0.012, high - head / 2), mats["birch"], None, 0.008)
+    for c in range(COLS + 1):
+        box((0.05, depth, ROWS * CELL[1]), (GRID.x + c * CELL[0], front + depth / 2 + 0.02, GRID.z + ROWS * CELL[1] / 2), mats["birch"], None, 0.008)
+    for r in range(ROWS + 1):
+        box((COLS * CELL[0], depth, 0.05), (GRID.x + COLS * CELL[0] / 2, front + depth / 2 + 0.024, GRID.z + r * CELL[1]), mats["birch"], None, 0.008)
+    for r in range(ROWS):
+        label(f"Nom {'ABCDEF'[r]}", (left + GRID.x) / 2 - 0.02, front - 0.001, cell_centre(r, 0).z, 0.215, mats["engraving"])
+    for c in range(COLS):
+        label(f"Source {c + 1}", cell_centre(0, c).x, front + 0.001, high - head / 2 - 0.01, 0.205, mats["engraving"])
+
+    # Cards: two printed faces around a steel spindle
+    faces = {k: paper(f"slip-{k}") for k in ("blank", "none", "lead")}
+    for r in range(ROWS):
+        for c in range(COLS):
+            pivot = group("card")
+            pivot.location = cell_centre(r, c) + Vector((0, 0.02, 0))
+            for name, y, turn in (("blank", -0.008, 0), ("lead" if (r, c) == LEAD else "none", 0.008, math.pi)):
+                bpy.ops.mesh.primitive_plane_add(size=1, rotation=(math.radians(90) + turn, 0, 0), location=(0, y, 0))
+                o = bpy.context.object
+                o.scale = (*CARD, 1)
+                finish(o, faces[name], pivot, False)
+            pivot.rotation_euler = (-math.radians(FLIP[phase]), 0, 0)
+            z = pivot.location
+            for side in (-1, 1):
+                cylinder((z.x + side * CARD[0] / 2, z.y, z.z), (z.x + side * CELL[0] / 2, z.y, z.z), 0.016, mats["steel"], None, 0.002, 16)
+
+    # Plinth with the button
+    box((w + 0.34, 1.5, 1.02), (mid, 0.13, 0.62), mats["walnut"], None, 0.05)
+    for x in (left, right):
+        cylinder((x, -0.4, 0), (x, -0.4, 0.12), 0.10, mats["satin"])
+    face = BUTTON + Vector((0, 0, 0))
+    travel = 0.10 if pressed else 0.0
+    ring = lathe([(BUTTON_R + 0.02, 0), (BUTTON_R + 0.02, 0.10), (BUTTON_R + 0.04, 0.115), (BUTTON_R + 0.09, 0.105), (BUTTON_R + 0.10, 0)],
+                 face, mats["steel"])
+    ring.rotation_euler = (math.radians(90), 0, 0)
+    dome = lathe([(0, 0.27), (0.10, 0.262), (0.19, 0.235), (0.245, 0.19), (BUTTON_R, 0.13), (BUTTON_R, -0.02)][::-1],
+                 face + Vector((0, travel, 0)), mats["blue"])
+    dome.rotation_euler = (math.radians(90), 0, 0)
+    inlay = material("inlay", Base_Color=(0.83, 0.72, 0.56, 1), Roughness=0.5)[0]
+    o = label("Lancer les recherches", BUTTON.x + 0.62, -0.622, BUTTON.z, 0.34, inlay)
+    o.data.align_x = "LEFT"
+    return mats
+
+
+def board_camera():
+    """Level camera with a vertical shift, so that every cell stays a true rectangle on the page."""
+    cam = bpy.data.cameras.new("board")
+    o = bpy.data.objects.new("board", cam)
     bpy.context.collection.objects.link(o)
-    o.location = (0, 0, 10)
-    cam.type, cam.ortho_scale = "ORTHO", max(w, h)
+    o.location = (0, -19, 4.3)
+    o.rotation_euler = (math.radians(90), 0, 0)
+    cam.sensor_fit = "HORIZONTAL"
+    cam.angle = 2 * math.atan(BOARD_WIDTH / 2 / (19 + GRID.y))
+    cam.shift_y = (3.40 - 4.3) / BOARD_WIDTH
     bpy.context.scene.camera = o
-    return round(w * 360), round(h * 360)
+    s = bpy.context.scene
+    s.render.resolution_x, s.render.resolution_y = BOARD_PX
+
+
+def board_points():
+    from bpy_extras.object_utils import world_to_camera_view
+    s = bpy.context.scene
+    bpy.context.view_layer.update()
+
+    def at(p):
+        v = world_to_camera_view(s, s.camera, Vector(p))
+        return v.x * 100, (1 - v.y) * 100
+    x0, y0 = at((GRID.x, GRID.y, GRID.z + ROWS * CELL[1]))
+    x1, y1 = at((GRID.x + COLS * CELL[0], GRID.y, GRID.z))
+    bx, by = at(BUTTON)
+    rx, _ = at(BUTTON + Vector((BUTTON_R + 0.10, 0, 0)))
+    ex, _ = at(BUTTON + Vector((4.35, 0, 0)))
+    return {"grid": [x0, y0, x1, y1], "button": [bx, by, rx - bx], "labelEnd": ex, "phases": len(FLIP), "lead": LEAD[0] * COLS + LEAD[1],
+            "size": BOARD_PX}
 
 
 def configure(samples, scale):
@@ -904,7 +969,7 @@ def drop_rect(k):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("job", choices=["still", "line", "drop", "points", "detail", "tray"])
+    ap.add_argument("job", choices=["still", "line", "drop", "points", "detail", "board", "board-points"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--rect", default="0,0,3400,2600", help="x0,y0,x1,y1 in virtual pixels")
     ap.add_argument("--samples", type=int, default=64)
@@ -914,14 +979,19 @@ def main():
     ap.add_argument("--step", type=int, default=1)
     ap.add_argument("--reverse", action="store_true", help="last first, to share a job between two processes")
     ap.add_argument("--name", choices=list(DETAILS), help="which close-up, for 'detail'")
-    ap.add_argument("--filled", action="store_true", help="put the marbles in, for 'tray'")
+    ap.add_argument("--phase", type=int, default=0, help="how far the cards have turned, for 'board'")
+    ap.add_argument("--pressed", action="store_true", help="button pushed in, for 'board'")
     a = ap.parse_args()
     s = bpy.context.scene
-    if a.job == "tray":
-        size = tray(a.filled)
+    if a.job.startswith("board"):
+        light(board(a.phase, a.pressed), False)
+        board_camera()
+        if a.job == "board-points":
+            json.dump(board_points(), open(a.out, "w"))
+            return
         configure(a.samples, a.scale)
         s = bpy.context.scene
-        s.render.resolution_x, s.render.resolution_y = size
+        s.render.resolution_x, s.render.resolution_y = BOARD_PX
         s.render.filepath = a.out
         bpy.ops.render.render(write_still=True)
         return

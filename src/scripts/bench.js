@@ -96,10 +96,12 @@ export function initBench(root) {
 	const camera = root.querySelector("[data-camera]");
 	const canvas = root.querySelector("[data-film]");
 	const crank = root.querySelector("[data-crank]");
-	const hint = root.querySelector("[data-hint-text]");
+	const hint = root.querySelector("[data-hint]");
+	const sharp = root.querySelector("[data-sharp]");
 	const again = root.querySelector("[data-again]");
 	const opened = root.querySelector("[data-opened]");
-	const panel = opened.querySelector(".notes");
+	const title = opened.querySelector("h2");
+	const list = opened.querySelector("ol");
 	const notes = [...root.querySelectorAll("[data-note]")];
 	const rings = [...root.querySelectorAll("[data-ring]")];
 	const scene = JSON.parse(root.dataset.scene);
@@ -107,11 +109,10 @@ export function initBench(root) {
 	const order = release.map((_, k) => k).sort((a, b) => release[a] - release[b]);
 	const context = canvas.getContext("2d");
 	const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-	const wide = matchMedia("(min-width: 1360px) and (min-height: 890px)");
+	const beside = matchMedia("(min-width: 900px)");
 	const connection = navigator.connection ?? {};
 	const frugal = connection.saveData || /2g/.test(connection.effectiveType ?? "");
 	const light = frugal || connection.effectiveType === "3g";
-	const firstHint = hint.textContent;
 
 	let goal = 0;
 	let line = 0;
@@ -137,6 +138,8 @@ export function initBench(root) {
 	function describe() {
 		/* The invitation stays up while the machine shows what it does. */
 		if (!touched) return;
+		hint.hidden = letGo.size > 0;
+		again.hidden = letGo.size < drops.length;
 		const aside = letGo.has(blueIndex);
 		const filed = letGo.size - (aside ? 1 : 0);
 		if (Number(crank.getAttribute("aria-valuenow")) === letGo.size) return;
@@ -144,8 +147,6 @@ export function initBench(root) {
 		const text = filed ? `${filed} document${plural} classé${plural}` : "Aucun document classé";
 		crank.setAttribute("aria-valuenow", String(letGo.size));
 		crank.setAttribute("aria-valuetext", aside ? `${text}, la feuille bleue est pour vous` : text);
-		hint.textContent = !letGo.size ? firstHint : aside ? `${text}. La bleue est pour vous.` : `${text}.`;
-		again.hidden = !aside;
 	}
 
 	/** Lets go of every sheet the line has carried over its box. Returns whether one is still falling. */
@@ -200,6 +201,7 @@ export function initBench(root) {
 		const falling = fall(now);
 		draw();
 		const settled = line === lineFrames && !falling;
+		sharp.toggleAttribute("data-on", settled && active >= 0 && sharp.complete && sharp.naturalWidth > 0);
 		rings.forEach((ring, i) => ring.toggleAttribute("data-on", settled && i === active));
 		if (falling || spin || play || line !== goal) request();
 	}
@@ -210,29 +212,47 @@ export function initBench(root) {
 		requestAnimationFrame(tick);
 	}
 
-	/** Moves closer to the machine while its parts are explained. */
+	/**
+	 * Points the camera at the part being explained. SUBJECTS are windows on the
+	 * virtual image, chosen so that each part has empty wall next to it; `note` is
+	 * where its text goes. On a phone the note takes the top of the screen instead.
+	 */
+	const SUBJECTS = [
+		{ centre: scene.hub, radius: 150, view: [1270, 1400], note: [1635, 1715, 640] },
+		{ centre: scene.lens, radius: 108, view: [1310, 1300], note: [1612, 1690, 650] },
+		{ centre: scene.blue, radius: 172, view: [1595, 1400], note: [1625, 1715, 610] },
+	];
+	const VIEW = [1010, 690];
+
 	function frame() {
 		if (active < 0) {
 			camera.style.transform = "";
 			return;
 		}
 		const s = camera.offsetWidth / 3400;
-		const [left, top] = [camera.offsetLeft, camera.offsetTop];
 		const [vw, vh] = [innerWidth, innerHeight];
-		let zoom, x;
-		if (wide.matches) {
-			const edge = panel.offsetWidth + 24;
-			zoom = clamp((vw - edge - 24) / (1520 * s), 1, 1.35);
-			x = Math.max(edge - 1070 * s * zoom, vw - 24 - 2590 * s * zoom);
+		const { centre, radius, view, note } = SUBJECTS[active];
+		let k, x, y;
+		if (beside.matches) {
+			k = Math.max(s, Math.min((vw * 0.95) / VIEW[0], (vh * 0.94) / VIEW[1], 1.5));
+			x = vw / 2 - (view[0] + VIEW[0] / 2) * k;
+			y = vh / 2 - (view[1] + VIEW[1] / 2) * k;
 		} else {
-			zoom = clamp((vh * 0.5) / (800 * s), 1, 1.7);
-			const [px] = [scene.hub, scene.lens, scene.blue][active];
-			x = clamp(vw / 2 - px * s * zoom, vw - 16 - 2600 * s * zoom, 16 - 1060 * s * zoom);
-			if (1540 * s * zoom < vw) x = vw / 2 - 1830 * s * zoom;
+			const top = list.offsetHeight;
+			k = Math.max(s, Math.min(vw * 0.62, (vh - top) * 0.66) / (2 * radius));
+			x = vw / 2 - centre[0] * k;
+			y = top + (vh - top) * 0.48 - centre[1] * k;
 		}
-		x = clamp(x, vw - 3400 * s * zoom, 0);
-		const y = Math.max(vh - 2600 * s * zoom, vh - 2170 * s * zoom - (wide.matches ? vh * 0.08 : 24));
-		camera.style.transform = `translate(${x - left}px, ${y - top}px) scale(${zoom})`;
+		x = clamp(x, vw - 3400 * k, 0);
+		y = clamp(y, vh - 2600 * k, 0);
+		camera.style.transform = `translate(${x - camera.offsetLeft}px, ${y - camera.offsetTop}px) scale(${k / s})`;
+		camera.style.setProperty("--zoom", k / s);
+		if (!beside.matches) return;
+		const item = notes[active].style;
+		item.setProperty("--k", k);
+		item.setProperty("--left", `${x + note[0] * k}px`);
+		item.setProperty("--bottom", `${vh - (y + note[1] * k)}px`);
+		item.setProperty("--width", `${note[2] * k}px`);
 	}
 
 	function readScroll() {
@@ -245,10 +265,11 @@ export function initBench(root) {
 			goal = calm ? lineFrames : run;
 			if (play && run > play.to) play = null;
 		}
-		const inside = y - from;
+		const inside = (y - from) / view;
 		const before = active;
-		active = inside < -view * 0.12 ? -1 : clamp(Math.floor(inside / (view * 0.45)), 0, notes.length - 1);
-		panel.toggleAttribute("data-on", active >= 0);
+		const beat = inside < -0.12 ? -2 : inside < 0.5 ? -1 : Math.min(notes.length - 1, Math.floor((inside - 0.5) / 0.55));
+		active = Math.max(-1, beat);
+		title.toggleAttribute("data-on", beat === -1);
 		root.toggleAttribute("data-near", active >= 0);
 		notes.forEach((note, i) => note.toggleAttribute("data-on", i === active));
 		if (active !== before) frame();
@@ -339,7 +360,14 @@ export function initBench(root) {
 	   leaves at once never pays for them. */
 	const begin = async () => {
 		if (!frugal) {
-			const complete = () => film.load(1);
+			const complete = () => {
+				film.load(1);
+				if (sharp.srcset) return;
+				sharp.addEventListener("load", request, { once: true });
+				sharp.sizes = beside.matches ? "165vw" : "440vw";
+				sharp.srcset = sharp.dataset.srcset;
+				sharp.src = sharp.dataset.src;
+			};
 			if (scrollY > 0) complete();
 			else for (const type of ["scroll", "pointerdown", "keydown"]) addEventListener(type, complete, { once: true, passive: true });
 		}

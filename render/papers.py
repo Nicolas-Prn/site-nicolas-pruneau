@@ -101,3 +101,22 @@ for n in range(35):
             j = [rng.randint(-7, 7) for _ in range(4)]
             d.line((x - 52 + j[0], y - 50 * way + j[1], x + 52 + j[2], y + 50 * way + j[3]), fill=(178, 48, 30), width=13)
 planner.save(OUT / "planner.png")
+
+# Index cards of the lookup board: blank side, 'nothing found' side, 'someone should look' side
+SLIP = (1032, 648)
+
+
+def slip(paper, ink, word, size):
+    image = Image.new("RGB", SLIP, paper)
+    draw = ImageDraw.Draw(image)
+    if word:
+        draw.text((SLIP[0] / 2, SLIP[1] / 2 - 8), word, font=ImageFont.truetype(LABEL, size), fill=ink, anchor="mm")
+    else:
+        for i, end in enumerate((640, 860, 760)):
+            draw.rounded_rectangle((110, 170 + i * 130, end, 200 + i * 130), 12, fill=ink)
+    return image
+
+
+slip((214, 186, 142), (150, 119, 78), "", 0).save(OUT / "slip-blank.png")
+slip((248, 246, 240), (92, 84, 78), "Rien", 290).save(OUT / "slip-none.png")
+slip((16, 58, 205), "white", "?", 560).save(OUT / "slip-lead.png")
