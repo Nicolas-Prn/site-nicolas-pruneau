@@ -423,7 +423,7 @@ def label(text, x, y, z, size, mat):
     return finish(o, mat, None, False)
 
 
-def build():
+def build(tidy=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(11)
     mats = {}
@@ -527,12 +527,139 @@ def build():
     cylinder((HUB.x, 0.32, HUB.z), (HUB.x, 0.40, HUB.z), 0.13, mats["satin"])
     cylinder((LEFT_X, 0.32, top), (LEFT_X, 0.40, top), 0.13, mats["satin"])
 
+    furnish(mats, tidy)
+
     seen, sheets = {}, []
     for k, kind in enumerate(SHEETS):
         i = seen.get(kind, 0)
         seen[kind] = i + 1
         sheets.append(sheet("blue" if kind == "blue" else f"{kind}-{i}", k))
     return {"crank": crank, "pulleys": pulleys, "pegs": pegs, "sheets": sheets}, mats
+
+
+def leaf_mesh(rng):
+    """Glossy blade that folds along its midrib and droops towards the tip."""
+    nx, ny = 8, 14
+    droop, fold, wave = rng.uniform(0.10, 0.42), rng.uniform(0.10, 0.26), rng.uniform(0, 6)
+    verts, faces = [], []
+    for j in range(ny + 1):
+        v = j / ny
+        half = 0.27 * math.sin(math.pi * v ** 0.82) ** 0.72 + 0.004
+        for i in range(nx + 1):
+            u = 2 * i / nx - 1
+            verts.append((u * half, v, abs(u) * half * fold * 2 - droop * v * v
+                          + 0.012 * math.sin(9 * v + wave) * abs(u) - 0.014 * math.exp(-(u * 7) ** 2)))
+    for j in range(ny):
+        for i in range(nx):
+            a = j * (nx + 1) + i
+            faces.append((a, a + 1, a + nx + 2, a + nx + 1))
+    me = bpy.data.meshes.new("blade")
+    me.from_pydata(verts, [], faces)
+    return me
+
+
+def foliage():
+    m, nt, bsdf = material("foliage", Roughness=0.30, Coat_Weight=0.35, Coat_Roughness=0.2)
+    n, l = nt.nodes, nt.links
+    info, ramp = n.new("ShaderNodeObjectInfo"), n.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (0.012, 0.050, 0.020, 1)
+    ramp.color_ramp.elements[1].color = (0.060, 0.150, 0.035, 1)
+    l.new(info.outputs["Random"], ramp.inputs[0])
+    l.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    thin, mix = n.new("ShaderNodeBsdfTranslucent"), n.new("ShaderNodeMixShader")
+    thin.inputs[0].default_value = (0.16, 0.34, 0.05, 1)
+    mix.inputs[0].default_value = 0.22
+    l.new(bsdf.outputs[0], mix.inputs[1])
+    l.new(thin.outputs[0], mix.inputs[2])
+    l.new(mix.outputs[0], n["Material Output"].inputs[0])
+    return m
+
+
+def plant(foot, stems, mat, bark):
+    rng = random.Random(5)
+    for lean, side, height in stems:
+        points, heading = [Vector(foot)], Vector((lean, side, 1.0)).normalized()
+        for _ in range(int(height / 0.2)):
+            heading = (heading + Vector((lean * 0.05 + rng.uniform(-0.05, 0.05), side * 0.04, 0.03))).normalized()
+            points.append(points[-1] + heading * 0.2)
+        tube(points, 0.032, bark)
+        turn = rng.uniform(0, 6)
+        for i, p in enumerate(points[4:]):
+            turn += 2.4 + rng.uniform(-0.35, 0.35)
+            top = i / max(1, len(points) - 5)
+            o = bpy.data.objects.new("blade", leaf_mesh(rng))
+            bpy.context.collection.objects.link(o)
+            finish(o, mat, None)
+            size = (1.50 - 0.50 * top) * rng.uniform(0.85, 1.12)
+            o.location, o.scale = p, (size, size, size)
+            o.rotation_euler = Euler((math.radians(18 + 48 * top + rng.uniform(-10, 10)), rng.uniform(-0.3, 0.3), turn), "XYZ")
+
+
+def book(size, loc, turn, cover, pages):
+    w, d, h = size
+    root = group("book")
+    root.location, root.rotation_euler = loc, (0, 0, turn)
+    for z in (0.012, h - 0.012):
+        box((w, d, 0.024), (0, 0, z), cover, root, 0.006)
+    box((w, 0.024, h), (0, -d / 2 + 0.012, h / 2), cover, root, 0.008)
+    box((w - 0.05, d - 0.06, h - 0.05), (0, 0.01, h / 2), pages, root, 0.004)
+
+
+def paper_ball(loc, r, mat, seed):
+    from mathutils import noise
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=r, subdivisions=5, location=loc)
+    o = bpy.context.object
+    for v in o.data.vertices:
+        q = v.co.normalized() * 2.1 + Vector((seed, 0, 0))
+        v.co *= 0.80 + 0.42 * noise.voronoi(q)[0][0] + 0.10 * noise.voronoi(q * 2.7)[0][0]
+    return finish(o, mat, None, False)
+
+
+def furnish(mats, tidy):
+    """The rest of the desk: what makes the room lived in. Nothing here ever moves."""
+    clay = material("clay", Base_Color=(0.82, 0.79, 0.73, 1), Roughness=0.55)[0]
+    soil = material("soil", Base_Color=(0.03, 0.02, 0.015, 1), Roughness=0.95)[0]
+    pages = material("pages", Base_Color=(0.78, 0.74, 0.65, 1), Roughness=0.9)[0]
+    white = material("sheet", Base_Color=(0.86, 0.85, 0.81, 1), Roughness=0.75)[0]
+    foot = (4.05, 2.05, 0)
+    lathe([(0, 0), (0.62, 0), (0.68, 0.03), (0.86, 1.10), (0.88, 1.20), (0.84, 1.22), (0.80, 1.18), (0.78, 1.05), (0, 1.05)],
+          foot, clay)
+    lathe([(0, 1.06), (0.78, 1.07)], foot, soil)
+    plant((foot[0], foot[1], 1.0), [(-0.34, -0.03, 4.0), (0.05, 0.05, 4.7), (0.36, -0.08, 3.7), (-0.62, 0.06, 2.9), (0.62, 0.0, 2.6)],
+          foliage(), mats["walnut"])
+
+    if not tidy:
+        clutter(clay, soil, pages, white)
+
+    # Planner on the wall
+    w, h = 1.72, 1.86
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(1.95, 3.365, 4.86), rotation=(math.radians(88.6), 0, 0))
+    o = bpy.context.object
+    o.scale = (w, h, 1)
+    finish(o, paper("planner"), None, False)
+    box((w + 0.04, 0.05, 0.09), (1.95, 3.345, 4.86 + h / 2), mats["walnut"], None, 0.012)
+    tube([(1.95 - 0.5, 3.36, 4.88 + h / 2), (1.95, 3.37, 5.12 + h / 2), (1.95 + 0.5, 3.36, 4.88 + h / 2)], 0.009, mats["engraving"])
+
+
+def clutter(clay, soil, pages, white):
+    """What lies about during the day. By evening it has been put away, which also leaves room for the form."""
+    colours = {"ochre": (0.56, 0.27, 0.045), "brick": (0.33, 0.055, 0.03), "bottle": (0.018, 0.085, 0.065), "bone": (0.66, 0.60, 0.48)}
+    covers = {k: material(k, Base_Color=(*v, 1), Roughness=0.62)[0] for k, v in colours.items()}
+    z = 0.0
+    for name, size, dx, turn in (("bottle", (1.75, 1.20, 0.25), 0, 0.10), ("ochre", (1.55, 1.10, 0.17), 0.05, -0.07),
+                                 ("bone", (1.60, 1.05, 0.13), -0.04, 0.16), ("brick", (1.30, 0.92, 0.20), 0.03, 0.02)):
+        book(size, (-5.55 + dx, 1.05, z), turn, covers[name], pages)
+        z += size[2]
+    cup = (-6.95, 0.15, 0)
+    lathe([(0, 0), (0.22, 0), (0.27, 0.03), (0.30, 0.55), (0.29, 0.565), (0.275, 0.55), (0.25, 0.06), (0, 0.05)], cup, clay)
+    lathe([(0, 0.46), (0.272, 0.46)], cup, soil)
+    tube([Vector((cup[0] + 0.29 + 0.17 * math.sin(math.pi * i / 16), cup[1] - 0.02, 0.14 + 0.30 * i / 16)) for i in range(17)], 0.035, clay)
+
+    # Paper that never made it to the pile
+    for image, x, y, turn in (("facture-1", -4.75, -1.55, 0.42), ("commande-2", -5.35, -2.15, -0.30), ("contrat-0", -4.35, -2.35, 0.12)):
+        o = sheet(image, image)
+        o.location, o.rotation_euler = (x, y, 0.012 + 0.012 * abs(turn)), (math.radians(-90), 0, turn)
+    paper_ball((-3.95, -1.25, 0.17), 0.22, white, 3)
 
 
 def pose(g, frame, show):
@@ -615,15 +742,15 @@ def light(mats, evening):
         area("front", (4.5, -7.0, 5.0), (-0.5, 0, 1.6), (1.2, 1.2), 95, (1.0, 0.66, 0.38))
         return
     bg.inputs[0].default_value = (0.70, 0.83, 1.0, 1)
-    bg.inputs[1].default_value = 0.42
+    bg.inputs[1].default_value = 0.34
     toward = Vector((-0.80, -1.0, 0.62)).normalized()
     s = bpy.data.lights.new("sun", "SUN")
-    s.energy, s.color, s.angle = 5.2, (1.0, 0.86, 0.69), math.radians(1.1)
+    s.energy, s.color, s.angle = 7.2, (1.0, 0.80, 0.56), math.radians(0.9)
     o = bpy.data.objects.new("sun", s)
     bpy.context.collection.objects.link(o)
     o.rotation_euler = (-toward).to_track_quat("-Z", "Y").to_euler()
     window(mats, toward)
-    area("sky", (-9, -7, 6), (0, 0, 1.5), (5, 5), 520, (0.80, 0.90, 1.0))
+    area("sky", (-9, -7, 6), (0, 0, 1.5), (5, 5), 430, (0.80, 0.90, 1.0))
     area("strip", (3, -8, 8), (0, 0, 1.5), (6, 0.8), 110, (1, 0.97, 0.92))
 
 
@@ -637,6 +764,9 @@ def camera():
     dist = (target - o.location).length
     cam.sensor_fit = "HORIZONTAL"
     cam.angle = 2 * math.atan((VW / PX_PER_UNIT / 2) / dist)
+    cam.dof.use_dof = True
+    cam.dof.focus_distance = dist
+    cam.dof.aperture_fstop = 0.16
     bpy.context.scene.camera = o
     return o
 
@@ -795,7 +925,7 @@ def main():
         s.render.filepath = a.out
         bpy.ops.render.render(write_still=True)
         return
-    g, mats = build()
+    g, mats = build(a.evening)
     light(mats, a.evening)
     camera()
     configure(a.samples, a.scale)

@@ -83,3 +83,21 @@ d.text((80, 62), "À vérifier", font=ImageFont.truetype(LABEL, 178), fill="whit
 d.rectangle((80, 292, W - 80, 304), fill="white")
 d.text((W / 2, 860), "?", font=ImageFont.truetype(LABEL, 900), fill="white", anchor="mm")
 blue.save(OUT / "blue.png")
+
+# Wall planner: the same day crossed out week after week
+planner = Image.new("RGB", (1200, 1300), (246, 242, 232))
+d = ImageDraw.Draw(planner)
+d.text((80, 70), "Planning", font=ImageFont.truetype(LABEL, 170), fill=INK)
+days, small = ImageFont.truetype(LABEL, 64), ImageFont.truetype(LABEL, 60)
+for c, name in enumerate("LMMJVSD"):
+    d.text((160 + c * 147, 370), name, font=days, fill=PALE, anchor="mm")
+for n in range(35):
+    x, y = 160 + n % 7 * 147, 510 + n // 7 * 155
+    if n < 31:
+        d.text((x, y), str(n + 1), font=small, fill=INK, anchor="mm")
+    if n % 7 == 0:
+        rng = random.Random(n)
+        for way in (-1, 1):
+            j = [rng.randint(-7, 7) for _ in range(4)]
+            d.line((x - 52 + j[0], y - 50 * way + j[1], x + 52 + j[2], y + 50 * way + j[3]), fill=(178, 48, 30), width=13)
+planner.save(OUT / "planner.png")

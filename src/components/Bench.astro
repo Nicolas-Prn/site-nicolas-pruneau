@@ -31,7 +31,7 @@ const rings: Record<string, string> = {
 				loading="eager"
 				fetchpriority="high"
 				decoding="async"
-				alt="Une petite machine en bois et en acier sur une table, dans la lumière d’une fenêtre. À gauche, un tas de documents en désordre. Une ligne à manivelle les fait passer sous une loupe, vers trois casiers : factures, commandes, contrats."
+				alt="Un bureau dans la lumière d’une fenêtre, avec une plante, des livres et un planning au mur où tous les lundis sont barrés. Au centre, une petite machine en bois et en acier. À gauche, un tas de documents en désordre. Une ligne à manivelle les fait passer sous une loupe, vers trois casiers : factures, commandes, contrats."
 			/>
 			<canvas class="film" width="1442" height="602" aria-hidden="true" data-film></canvas>
 			{
@@ -265,7 +265,7 @@ const rings: Record<string, string> = {
 		gap: clamp(1.2rem, 3.4svh, 2.4rem);
 		width: min(27rem, calc(735 * var(--s)));
 		height: 100svh;
-		padding: clamp(2.5rem, 9svh, 7rem) 0 0 var(--gutter);
+		padding: clamp(1.8rem, 4.5svh, 5rem) 0 0 var(--gutter);
 		opacity: 0;
 		transition: opacity 400ms;
 	}
@@ -384,7 +384,7 @@ const rings: Record<string, string> = {
 	}
 
 	/* Too little wall for three notes at once: show the current one only. */
-	@media (max-width: 1359px), (max-height: 819px) {
+	@media (max-width: 1359px), (max-height: 889px) {
 		.bench[data-live] .notes {
 			justify-content: flex-start;
 			gap: 1.1rem;

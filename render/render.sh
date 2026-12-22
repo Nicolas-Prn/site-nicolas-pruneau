@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Renders every image of the machine into $OUT (default ~/renders/sorter). Resumable: existing frames are kept.
+# Renders every image of the machine into $OUT (default ~/renders/desk). Resumable: existing frames are kept.
 set -euo pipefail
-OUT=${OUT:-$HOME/renders/sorter}
+OUT=${OUT:-$HOME/renders/desk}
 PY=${PY:-python}
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"

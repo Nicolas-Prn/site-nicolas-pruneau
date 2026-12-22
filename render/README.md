@@ -7,7 +7,7 @@ download images: there is no 3D engine, no WebGL and no GPU requirement on their
 |---|---|
 | `papers.py` | Draws the sheets (invented contents) and extracts the label font |
 | `sorter.py` | The scene: geometry, materials, light, camera, where every sheet is at any time |
-| `render.sh` | Renders all final images into `~/renders/sorter` (resumable) |
+| `render.sh` | Renders all final images into `~/renders/desk` (resumable) |
 | `encode.mjs` | Produces `src/assets/machine/*.webp` and `public/machine/{l,m}/*.webp` |
 
 ```bash
@@ -40,6 +40,7 @@ The crank and gravity are independent, so they are rendered as separate layers.
   `Bench.astro` positions everything in those virtual pixels, `--s` being the length of one of them.
 - A frame holds only the pixels that differ from its reference, on a transparent ground, so any frame
   can be drawn alone and the still stays sharp around it.
+- On arrival the machine files one sheet by itself, unless reduced motion or data saver is on.
 - The resting sheets and every fourth frame load once the page has finished. The others follow on the
   first scroll, press or key. Until a frame has arrived, the nearest one is shown. Narrow screens and
   slow connections get the `m` set; 2G and data saver stop at a quarter of the frames.

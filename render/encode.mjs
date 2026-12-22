@@ -12,7 +12,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 
-const source = process.argv[2] ?? path.join(homedir(), "renders/sorter");
+const source = process.argv[2] ?? path.join(homedir(), "renders/desk");
 const target = path.resolve(import.meta.dirname, "../public/machine");
 const stills = path.resolve(import.meta.dirname, "../src/assets/machine");
 const SIZES = { l: 1, m: 0.66 };

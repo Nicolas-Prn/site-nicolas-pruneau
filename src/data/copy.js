@@ -75,7 +75,6 @@ export const copy = typeset({
 			"J'ai développé un prototype qui prend ce geste en charge. Il interroge les sources pour chaque nom et rassemble ce qu'il trouve.",
 			"Une correspondance reste une piste. C'est une personne qui vérifie et qui décide.",
 		],
-		status: "Le projet est privé et son contexte reste confidentiel.",
 		demo: {
 			people: ["Nom A", "Nom B", "Nom C", "Nom D", "Nom E", "Nom F"],
 			sources: ["Source 1", "Source 2", "Source 3", "Source 4"],
@@ -92,10 +91,10 @@ export const copy = typeset({
 		lead: "Un kit pour une serre qu'on possède déjà : il suit la température et automatise l'arrosage et la ventilation.",
 		body: [
 			"Nous l'avons conçu en deuxième année à Polytech Mons. Nous étions neuf au départ, cinq sur la technique et quatre sur le volet commercial. Je m'occupais de la recherche et du développement.",
-			"J'y ai appris à programmer un ESP32 et à fabriquer des boîtiers en acrylique, avec la découpe laser, la gravure et l'impression 3D.",
+			"J'ai conçu les boîtiers qui accueillent le microcontrôleur et les actionneurs, avec la découpe laser, la gravure et l'impression 3D. J'ai aussi soudé l'électronique, programmé l'ESP32 et relié le tout.",
 			"Le projet étudiant s'est arrêté quand nos parcours ont divergé.",
 		],
-		stage: "Start U Cup 4, à l'UMONS, le 12 mars 2026. Je suis à droite. La serre est à gauche, sur la table.",
+		stage: "Start U Cup 4, à l'UMONS, le 12 mars 2026.",
 		stageLink: "Lire l'article de l'UMONS",
 		prize: "Deuxième place à la finale StarTech 2025.",
 		prizeLink: "Voir la publication LinkedIn",

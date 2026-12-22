@@ -49,7 +49,26 @@ function createFilm(size, scene, onFrame) {
 		queued.add(key);
 		queue.push([reel, index]);
 	};
+	const work = () => {
+		while (workers < 6 && queue.length) {
+			workers++;
+			next();
+		}
+	};
 	return {
+		/** Every frame up to the moment the first sheet lands, then `done`. */
+		async prologue(sheet, last) {
+			for (let i = 0; i <= scene.drops[sheet].frames; i++) add(`drop-${sheet}`, i);
+			for (let i = 0; i <= last; i++) add("line", i);
+			const count = queued.size;
+			work();
+			const loaded = () => [...reels.values()].reduce((sum, frames) => sum + frames.size, 0);
+			while (loaded() < count) {
+				if (!workers) return false;
+				await new Promise((resolve) => setTimeout(resolve, 60));
+			}
+			return true;
+		},
 		/** Resting sheets first, then ever finer steps down to one frame out of `stride`. */
 		load(stride) {
 			scene.drops.forEach((drop, k) => add(`drop-${k}`, drop.frames));
@@ -59,10 +78,7 @@ function createFilm(size, scene, onFrame) {
 					for (let i = 0; i <= drop.frames; i += step) add(`drop-${k}`, i);
 				});
 			}
-			while (workers < 6 && queue.length) {
-				workers++;
-				next();
-			}
+			work();
 		},
 		nearest(reel, index) {
 			const frames = reels.get(reel);
@@ -91,7 +107,7 @@ export function initBench(root) {
 	const order = release.map((_, k) => k).sort((a, b) => release[a] - release[b]);
 	const context = canvas.getContext("2d");
 	const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-	const wide = matchMedia("(min-width: 1360px) and (min-height: 820px)");
+	const wide = matchMedia("(min-width: 1360px) and (min-height: 890px)");
 	const connection = navigator.connection ?? {};
 	const frugal = connection.saveData || /2g/.test(connection.effectiveType ?? "");
 	const light = frugal || connection.effectiveType === "3g";
@@ -107,6 +123,7 @@ export function initBench(root) {
 	let drawn = "";
 	let ticking = false;
 	let active = -1;
+	let touched = false;
 
 	root.dataset.live = "";
 
@@ -118,6 +135,8 @@ export function initBench(root) {
 	const box = ([x0, y0, x1, y1]) => [(x0 - ORIGIN[0]) * SCALE, (y0 - ORIGIN[1]) * SCALE, (x1 - x0) * SCALE, (y1 - y0) * SCALE];
 
 	function describe() {
+		/* The invitation stays up while the machine shows what it does. */
+		if (!touched) return;
 		const aside = letGo.has(blueIndex);
 		const filed = letGo.size - (aside ? 1 : 0);
 		if (Number(crank.getAttribute("aria-valuenow")) === letGo.size) return;
@@ -221,6 +240,7 @@ export function initBench(root) {
 		const y = -root.getBoundingClientRect().top;
 		const from = opened.offsetTop + opened.offsetParent.offsetTop;
 		const run = clamp((y - view * 0.15) / (from - view * 0.5), 0, 1) * lineFrames;
+		if (run > 0) touched = true;
 		if (run > goal && !dragging) {
 			goal = calm ? lineFrames : run;
 			if (play && run > play.to) play = null;
@@ -267,7 +287,7 @@ export function initBench(root) {
 	crank.addEventListener("pointerdown", (event) => {
 		if (event.button) return;
 		crank.setPointerCapture(event.pointerId);
-		dragging = true;
+		touched = dragging = true;
 		play = null;
 		spin = 0;
 		travelled = 0;
@@ -294,6 +314,7 @@ export function initBench(root) {
 	crank.addEventListener("pointerup", letCrankGo);
 	crank.addEventListener("pointercancel", letCrankGo);
 	crank.addEventListener("keydown", (event) => {
+		if (event.key !== "Tab") touched = true;
 		if (event.key === "Enter" || event.key === " ") run();
 		else if (event.key === "Home") restart();
 		else if (event.key === "End") playTo(lineFrames);
@@ -313,14 +334,23 @@ export function initBench(root) {
 	});
 	readScroll();
 
-	/* A quarter of the frames arrive by themselves; the rest waits for a sign of
-	   interest, so a visitor who leaves at once never pays for them. */
-	const begin = () => {
+	/* The machine files one sheet by itself, as an invitation. Then a quarter of
+	   the frames arrive; the rest waits for a sign of interest, so a visitor who
+	   leaves at once never pays for them. */
+	const begin = async () => {
+		if (!frugal) {
+			const complete = () => film.load(1);
+			if (scrollY > 0) complete();
+			else for (const type of ["scroll", "pointerdown", "keydown"]) addEventListener(type, complete, { once: true, passive: true });
+		}
+		if (!calm && !frugal && scrollY === 0) {
+			const last = release[order[0]] + 2;
+			const ready = await film.prologue(order[0], last);
+			setTimeout(() => {
+				if (ready && !touched) playTo(last);
+			}, 500);
+		}
 		film.load(4);
-		if (frugal) return;
-		const complete = () => film.load(1);
-		if (scrollY > 0) complete();
-		else for (const type of ["scroll", "pointerdown", "keydown"]) addEventListener(type, complete, { once: true, passive: true });
 	};
 	if (document.readyState === "complete") begin();
 	else addEventListener("load", begin, { once: true });
