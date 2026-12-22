@@ -8,21 +8,7 @@
  * contact@ to a personal inbox.
  */
 
-const FIELDS = ["name", "email", "subject", "budget", "message"];
-
-const SUBJECTS = {
-	vitrine: "Site vitrine",
-	outil: "Outil ou automatisation",
-	prototype: "Prototype",
-	inconnu: "Je ne sais pas encore",
-};
-
-const BUDGETS = {
-	"moins-750": "Moins de 750 €",
-	"750-1500": "750 à 1 500 €",
-	"plus-1500": "Plus de 1 500 €",
-	inconnu: "Je n'en ai aucune idée",
-};
+const FIELDS = ["name", "email", "message"];
 
 const json = (body, status = 200) =>
 	new Response(JSON.stringify(body), {
@@ -47,8 +33,6 @@ function validate(data) {
 	if (name.length < 2 || name.length > 120) errors.push("name");
 	if (!/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(email) || email.length > 200) errors.push("email");
 	if (message.length < 10 || message.length > 5000) errors.push("message");
-	if (data.subject && !(data.subject in SUBJECTS)) errors.push("subject");
-	if (data.budget && !(data.budget in BUDGETS)) errors.push("budget");
 
 	return { errors, name, email, message };
 }
@@ -74,8 +58,6 @@ async function handleContact(request, env) {
 	const summary = [
 		["Nom", name],
 		["E-mail", email],
-		["Sujet", SUBJECTS[data.subject] || "non précisé"],
-		["Budget", BUDGETS[data.budget] || "non précisé"],
 	];
 
 	const text = [...summary.map(([k, v]) => `${k} : ${v}`), "", message].join("\n");

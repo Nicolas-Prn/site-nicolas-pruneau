@@ -1,241 +1,134 @@
 ---
-import { Image } from "astro:assets";
-import { fr } from "../lib/typography.js";
-import portrait from "../assets/portrait.jpg";
-
-const subjects = [
-	{ value: "vitrine", label: "Site vitrine" },
-	{ value: "outil", label: "Outil ou automatisation" },
-	{ value: "prototype", label: "Prototype" },
-	{ value: "inconnu", label: "Je ne sais pas encore" },
-];
-
-const budgets = [
-	{ value: "moins-750", label: "Moins de 750 €" },
-	{ value: "750-1500", label: "750 à 1 500 €" },
-	{ value: "plus-1500", label: "Plus de 1 500 €" },
-	{ value: "inconnu", label: "Je n'en ai aucune idée" },
-];
+/** Same table, same machine, after dark: every sheet filed, the blue one waiting. */
+import { Picture } from "astro:assets";
+import evening from "../assets/machine/evening.webp";
+import { copy, links } from "../data/copy.js";
+const { contact } = copy;
 ---
 
-<section id="contact" class="sheet section" data-sheet-section="5">
-	<div class="column">
-		<h2 class="h2">Parlons-en</h2>
-		<p class="lead">
-			{
-				fr(
-					"Une idée vague, un projet précis, ou juste une question : le premier échange ne coûte rien et ne vous engage à rien. Je réponds sous 24 à 48 heures."
-				)
-			}
-		</p>
-
-		<div class="direct">
-			<span class="portrait-frame">
-				<Image
-					src={portrait}
-					alt="Portrait de Nicolas Pruneau"
-					width={200}
-					height={250}
-					densities={[1, 2]}
-					format="webp"
-					quality={88}
-					class="portrait"
-				/>
-			</span>
-
-			<form class="form" method="post" action="/api/contact" data-contact-form novalidate>
-				<div class="row">
-					<div class="field">
-						<label for="name">Nom</label>
-						<input id="name" name="name" type="text" autocomplete="name" required maxlength="120" />
-					</div>
-					<div class="field">
-						<label for="email">E-mail</label>
-						<input
-							id="email"
-							name="email"
-							type="email"
-							autocomplete="email"
-							required
-							maxlength="200"
-						/>
-					</div>
-				</div>
-
-				<div class="row">
-					<div class="field">
-						<label for="subject">{fr("De quoi s'agit-il ?")}</label>
-						<select id="subject" name="subject">
-							<option value="" selected>Non précisé</option>
-							{subjects.map((s) => <option value={s.value}>{s.label}</option>)}
-						</select>
-					</div>
-					<div class="field">
-						<label for="budget">Budget envisagé</label>
-						<select id="budget" name="budget">
-							<option value="" selected>Non précisé</option>
-							{budgets.map((b) => <option value={b.value}>{fr(b.label)}</option>)}
-						</select>
-					</div>
-				</div>
-
-				<div class="field">
-					<label for="message">Décrivez votre situation en quelques lignes</label>
-					<textarea id="message" name="message" rows="5" required maxlength="5000"></textarea>
-				</div>
-
-				{/* Seen by no one, filled by bots only. */}
-				<div class="decoy" aria-hidden="true">
-					<label for="company">Société</label>
-					<input id="company" name="company" type="text" tabindex="-1" autocomplete="off" />
-				</div>
-
-				<div class="actions">
-					<button type="submit" class="submit" data-origin-fill>
-						<span class="submit-label">Envoyer</span>
-					</button>
-					<p class="status" data-form-status role="status" aria-live="polite"></p>
-				</div>
-
-				<p class="privacy micro">
-					Vos coordonnées ne servent qu'à vous répondre. Le message m'arrive par e-mail, il n'est
-					enregistré dans aucune base de données et n'est utilisé à aucune autre fin. Demandez-moi
-					sa suppression quand vous le souhaitez.
-				</p>
-			</form>
-		</div>
-
-		<p class="phone-note micro">
-			{
-				fr(
-					"Pas de téléphone affiché, volontairement : je réponds mieux par écrit. Nous pourrons convenir d'un appel dès le premier échange."
-				)
-			}
-		</p>
+<section class="contact" id="contact">
+	<div class="room">
+		<Picture
+			src={evening}
+			formats={["avif", "webp"]}
+			widths={[1100, 1700, 2300, 3400]}
+			sizes="(max-width: 899px) 212vw, 126vw"
+			quality={70}
+			alt="Le même bureau, le soir, sous une lampe. Les documents sont classés et la feuille bleue attend sur son support."
+		/>
 	</div>
+
+	<div class="ask">
+		<h2>{contact.title}</h2>
+		<p class="lead" id="contact-lead">{contact.lead}</p>
+
+		<form method="post" action="/api/contact" data-contact-form>
+			<div class="field">
+				<label for="message">{contact.message}</label>
+				<textarea id="message" name="message" rows="5" required minlength="10" maxlength="5000" aria-describedby="contact-lead"></textarea>
+			</div>
+			<div class="pair">
+				<div class="field">
+					<label for="name">{contact.name}</label>
+					<input id="name" name="name" type="text" autocomplete="name" required minlength="2" maxlength="120" />
+				</div>
+				<div class="field">
+					<label for="email">{contact.email}</label>
+					<input id="email" name="email" type="email" autocomplete="email" required maxlength="200" />
+				</div>
+			</div>
+			<div class="decoy" aria-hidden="true">
+				<label for="company">Société</label>
+				<input id="company" name="company" type="text" tabindex="-1" autocomplete="off" />
+			</div>
+			<button class="button" type="submit">{contact.send}</button>
+			<p class="status" role="status" data-form-status></p>
+		</form>
+
+		<p class="direct">{contact.direct} <a href={`mailto:${links.email}`}>{links.email}</a></p>
+		<p class="privacy">{contact.privacy}</p>
+	</div>
+
+	<footer>
+		<span>Nicolas Pruneau, Bruxelles</span>
+		<a href={links.github} target="_blank" rel="me noopener">GitHub</a>
+		<a href={links.linkedin} target="_blank" rel="me noopener">LinkedIn</a>
+	</footer>
 </section>
 
+<script>
+	import { initContactForm } from "../scripts/contact";
+	initContactForm(document.querySelector("[data-contact-form]"));
+</script>
+
 <style>
-	.direct {
-		display: grid;
-		gap: clamp(1.5rem, 3vw, 2.5rem);
-		margin-top: clamp(2rem, 4vw, 3rem);
-		padding-top: clamp(1.75rem, 3.5vw, 2.5rem);
-		border-top: 1px solid var(--rule);
-	}
-
-	@media (min-width: 44em) {
-		.direct {
-			grid-template-columns: auto minmax(0, 1fr);
-			align-items: start;
-		}
-	}
-
-	/*
-	 * Documented, not decorated. The photograph was shot under cold light, so it
-	 * is warmed just enough to sit in the same room as the rest of the page.
-	 */
-	.portrait-frame {
+	.contact {
 		position: relative;
-		display: block;
-		width: clamp(7rem, 22vw, 10rem);
-		border-radius: var(--fillet);
-		overflow: hidden;
 		isolation: isolate;
+		overflow: hidden;
+		background: var(--evening);
+		color: var(--lamplight);
 	}
 
-	.portrait-frame::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		background: var(--signal);
-		mix-blend-mode: soft-light;
-		opacity: 0.12;
-		pointer-events: none;
+	.contact a:not(.button) {
+		color: inherit;
 	}
 
-	.portrait {
-		display: block;
-		width: 100%;
-		height: auto;
-		aspect-ratio: 4 / 5;
-		object-fit: cover;
-		filter: sepia(0.07) saturate(1.05);
+	.contact :focus-visible {
+		outline-color: var(--lamplight);
 	}
 
-	/* ── The form ── */
+	.ask {
+		padding: var(--section) var(--gutter) 2rem;
+	}
 
-	.form {
+	h2 {
+		font-size: clamp(2.7rem, 1.6rem + 4.6vw, 5.6rem);
+	}
+
+	.lead {
+		max-width: 31rem;
+		margin: 1.4rem 0 2.2rem;
+	}
+
+	form {
 		display: grid;
-		gap: 1.25rem;
-		min-width: 0;
+		gap: 1.1rem;
 	}
 
-	.row {
+	form[data-sent] > :not(.status) {
+		display: none;
+	}
+
+	.pair {
 		display: grid;
-		gap: 1.25rem;
-	}
-
-	@media (min-width: 34em) {
-		.row {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
+		gap: 1.1rem;
 	}
 
 	.field {
 		display: grid;
-		gap: 0.45rem;
-		min-width: 0;
+		gap: 0.4rem;
 	}
 
-	.field label {
-		font-family: var(--mono);
-		font-size: 0.6875rem;
-		letter-spacing: 0.06em;
-		color: var(--accent);
-	}
-
-	.field input,
-	.field select,
-	.field textarea {
-		width: 100%;
-		padding: 0.7rem 0.85rem;
-		border: 1px solid var(--rule);
-		border-radius: var(--fillet);
-		background: color-mix(in oklab, var(--paper) 72%, transparent);
-		color: var(--ink);
-		font-family: var(--sans);
+	label {
 		font-size: 1rem;
-		line-height: 1.5;
-		transition:
-			border-color 220ms var(--ease),
-			background 220ms var(--ease);
 	}
 
-	.field textarea {
+	input,
+	textarea {
+		width: 100%;
+		padding: 0.75rem 0.9rem;
+		border: 1px solid rgb(243 229 211 / 0.55);
+		border-radius: 6px;
+		background: rgb(22 19 26 / 0.62);
+		color: var(--lamplight);
+		font: inherit;
+		font-size: 1.0625rem;
+	}
+
+	textarea {
+		min-height: 8.5rem;
 		resize: vertical;
-		min-height: 7rem;
-	}
-
-	.field input:hover,
-	.field select:hover,
-	.field textarea:hover {
-		border-color: color-mix(in oklab, var(--accent) 45%, var(--rule));
-	}
-
-	.field input:focus-visible,
-	.field select:focus-visible,
-	.field textarea:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 1px;
-		border-color: transparent;
-		background: var(--paper);
-	}
-
-	/* The browser's own message is the only one that knows what is wrong, so the
-	   field simply marks itself and lets that message stand. */
-	.field [data-invalid] {
-		border-color: var(--accent);
 	}
 
 	.decoy {
@@ -244,90 +137,104 @@ const budgets = [
 		height: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.9rem 1.25rem;
-		margin-top: 0.25rem;
+	.contact .button {
+		justify-self: start;
 	}
 
-	.submit {
-		position: relative;
-		isolation: isolate;
-		overflow: hidden;
-		padding: 0.85rem 1.6rem;
-		border: 1px solid var(--accent);
-		border-radius: var(--fillet);
-		background: var(--signal);
-		color: var(--ink);
-		font-family: var(--sans);
-		font-size: 0.9375rem;
-		cursor: pointer;
-		transition: color 280ms var(--ease);
-	}
-
-	.submit::before {
-		content: "";
-		position: absolute;
-		z-index: -1;
-		top: var(--oy, 50%);
-		left: var(--ox, 50%);
-		width: calc(var(--or, 140px) * 2);
-		height: calc(var(--or, 140px) * 2);
-		margin: calc(var(--or, 140px) * -1);
-		border-radius: 50%;
-		background: var(--stone-deep);
-		transform: scale(0);
-		transition: transform 460ms var(--ease-plot);
-	}
-
-	.submit:hover,
-	.submit:focus-visible {
-		color: var(--chalk);
-	}
-
-	.submit:hover::before,
-	.submit:focus-visible::before {
-		transform: scale(1);
-	}
-
-	.submit[disabled] {
-		cursor: progress;
-		opacity: 0.65;
-	}
-
-	.submit-label {
-		position: relative;
-	}
-
-	.status {
-		margin: 0;
-		font-size: 0.9375rem;
-		line-height: 1.5;
-		color: var(--ink-soft);
-	}
-
-	.status[data-tone="error"] {
-		color: var(--accent);
-	}
-
-	.privacy {
-		margin: 0.25rem 0 0;
-		max-width: 62ch;
-	}
-
-	/* ── Sent ── */
-
-	.form[data-sent] {
+	.status:empty {
 		display: none;
 	}
 
-	.phone-note {
-		margin: clamp(1.75rem, 3.5vw, 2.5rem) 0 0;
-		max-width: 58ch;
+	form[data-sent] .status {
+		font: 560 1.5rem / 1.25 var(--display);
+	}
+
+	.direct {
+		margin-top: 1.4rem;
+	}
+
+	.privacy {
+		max-width: 31rem;
+		margin-top: 0.8rem;
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		color: var(--lamplight-soft);
+	}
+
+	footer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem 1.6rem;
+		padding: 1.4rem var(--gutter);
+		font-size: 1rem;
+	}
+
+	.room :global(img) {
+		width: 100%;
+		max-width: none;
+		height: auto;
+	}
+
+	@media (max-width: 899px) {
+		.contact {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.room {
+			--s: calc(100vw / 1600);
+			order: 1;
+			z-index: -1;
+			height: calc(1670 * var(--s));
+			margin-top: calc(-260 * var(--s));
+			overflow: hidden;
+			mask-image: linear-gradient(transparent, #000 32%);
+		}
+
+		.room :global(picture) {
+			display: block;
+			width: calc(3400 * var(--s));
+			margin: calc(-920 * var(--s)) 0 0 calc(-1020 * var(--s));
+		}
+
+		footer {
+			position: absolute;
+			inset: auto 0 0;
+		}
+
+		footer span {
+			width: 100%;
+		}
+	}
+
+	@media (min-width: 560px) {
+		.pair {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.contact {
+			display: flex;
+			flex-direction: column;
+			min-height: max(100svh, 64vw);
+		}
+
+		.room {
+			position: absolute;
+			z-index: -1;
+			left: 0;
+			bottom: -6vw;
+			width: 126vw;
+			mask-image: linear-gradient(transparent, #000 22%);
+		}
+
+		.ask {
+			flex: 1;
+			width: min(42vw, 40rem);
+			padding-top: clamp(4rem, 7vw, 7rem);
+		}
 	}
 </style>

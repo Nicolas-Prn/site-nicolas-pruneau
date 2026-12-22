@@ -1,0 +1,115 @@
+---
+import { Picture } from "astro:assets";
+import stage from "../assets/serrabloom-umons.jpg";
+import prize from "../assets/serrabloom-startech.jpg";
+import { copy, links } from "../data/copy.js";
+const { serra } = copy;
+---
+
+<section class="serra">
+	<div class="intro">
+		<h2>{serra.title}</h2>
+		<p>{serra.lead}</p>
+	</div>
+
+	<figure class="stage">
+		<Picture
+			src={stage}
+			formats={["avif", "webp"]}
+			widths={[600, 900, 1400, 2000, 2600, 3200]}
+			sizes="100vw"
+			quality={76}
+			alt="Six personnes en chemise blanche sur une scène, devant un écran qui affiche SerraBloom. À gauche, le prototype : une petite serre à ossature en bois."
+		/>
+		<figcaption>
+			{serra.stage}{" "}
+			<a href={links.umons} target="_blank" rel="noopener">{serra.stageLink}</a>
+		</figcaption>
+	</figure>
+
+	<div class="account">
+		<div class="flow">
+			{serra.body.map((p: string) => <p>{p}</p>)}
+		</div>
+		<figure class="prize">
+			<Picture
+				src={prize}
+				formats={["avif", "webp"]}
+				widths={[400, 800]}
+				sizes="(max-width: 899px) 92vw, 40vw"
+				quality={74}
+				alt="L’équipe SerraBloom et deux organisateurs tiennent un grand chèque de la finale StarTech 2025."
+			/>
+			<figcaption>
+				{serra.prize}{" "}
+				<a href={links.startech} target="_blank" rel="noopener">{serra.prizeLink}</a>
+			</figcaption>
+		</figure>
+	</div>
+</section>
+
+<style>
+	.serra {
+		padding-top: var(--section);
+	}
+
+	.intro {
+		display: grid;
+		gap: 1.5rem clamp(2rem, 6vw, 6rem);
+		padding: 0 var(--gutter) clamp(2.5rem, 5vw, 4.5rem);
+	}
+
+	.intro p {
+		max-width: 31rem;
+	}
+
+	.stage :global(img) {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+	}
+
+	figcaption {
+		margin-top: 0.8rem;
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		color: var(--walnut-soft);
+	}
+
+	.stage figcaption {
+		padding: 0 var(--gutter);
+	}
+
+	.account {
+		display: grid;
+		gap: 3rem clamp(2rem, 6vw, 6rem);
+		padding: clamp(3rem, 6vw, 5.5rem) var(--gutter) var(--section);
+	}
+
+	.account .flow {
+		max-width: var(--measure);
+	}
+
+	.prize :global(img) {
+		width: 100%;
+		height: auto;
+	}
+
+	@media (min-width: 900px) {
+		.intro {
+			grid-template-columns: 7fr 5fr;
+			align-items: end;
+		}
+
+		.stage :global(img) {
+			aspect-ratio: 16 / 9;
+			object-position: 50% 78%;
+		}
+
+		.account {
+			grid-template-columns: 7fr 5fr;
+			align-items: start;
+		}
+	}
+</style>

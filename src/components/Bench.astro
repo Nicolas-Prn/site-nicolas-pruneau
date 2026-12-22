@@ -1,0 +1,433 @@
+---
+/**
+ * The opening scene. One photograph-like still fills a pinned stage; a canvas
+ * laid on top of it plays the pre-rendered line and the falling sheets.
+ * Positions are expressed in virtual pixels of the 3400 x 2600 render, with
+ * --s as the length of one virtual pixel. See render/README.md.
+ */
+import { getImage, Picture } from "astro:assets";
+import day from "../assets/machine/day.webp";
+import done from "../assets/machine/done.webp";
+import scene from "../data/scene.json";
+import { copy, links } from "../data/copy.js";
+
+const { hero, parts } = copy;
+const at = ([x, y]: number[], r: number) => `--x:${x};--y:${y};--r:${r}`;
+/* Same picture as the last frame, at twice the size, for the close-ups. */
+const sharp = await getImage({ src: done, widths: [1200, 2000, 3440], format: "avif", quality: 66 });
+const rings: Record<string, string> = {
+	crank: at(scene.hub, 150),
+	lens: at(scene.lens, 108),
+	sheet: at(scene.blue, 172),
+};
+---
+
+<section class="bench" data-bench data-scene={JSON.stringify(scene)}>
+	<div class="stage">
+		<div class="scene" data-camera>
+			<Picture
+				src={day}
+				formats={["avif", "webp"]}
+				widths={[1100, 1700, 2300, 3400]}
+				sizes="(max-width: 899px), (max-aspect-ratio: 17/20) 215vw, max(100vw, 205svh)"
+				quality={72}
+				loading="eager"
+				fetchpriority="high"
+				decoding="async"
+				alt="Un bureau dans la lumière d’une fenêtre, avec une plante, des livres et un planning au mur où tous les lundis sont barrés. Au centre, une petite machine en bois et en acier. À gauche, un tas de documents en désordre. Une ligne à manivelle les fait passer sous une loupe, vers trois casiers : factures, commandes, contrats."
+			/>
+			<canvas class="film" width="1442" height="602" aria-hidden="true" data-film></canvas>
+			<img class="sharp" decoding="async" data-sharp data-srcset={sharp.srcSet.attribute} data-src={sharp.src} alt="" aria-hidden="true" />
+			{
+				parts.items.map((part: { key: string }) => (
+					<span class="ring" style={rings[part.key]} data-ring aria-hidden="true" />
+				))
+			}
+			<div
+				class="crank"
+				style={at(scene.hub, 170)}
+				role="slider"
+				tabindex="0"
+				aria-label="Manivelle de la machine"
+				aria-valuemin="0"
+				aria-valuemax="7"
+				aria-valuenow="0"
+				aria-valuetext="Aucun document classé"
+				data-crank
+			>
+			</div>
+			<p class="hint" data-hint>{hero.hint}</p>
+			<button class="button again" type="button" data-again hidden>{hero.again}</button>
+		</div>
+	</div>
+
+	<div class="script">
+		<header class="hero">
+			<div class="bar">
+				<span class="name">Nicolas Pruneau</span>
+				<a class="wide" href={`mailto:${links.email}`}>{links.email}</a>
+				<a class="narrow" href="#contact">Contact</a>
+			</div>
+			<div class="pitch">
+				<h1>{hero.title}</h1>
+				<p class="lead">{hero.lead}</p>
+				<a class="button" href="#contact">{hero.action}</a>
+			</div>
+		</header>
+
+		<div class="opened" data-opened>
+			<div class="notes">
+				<h2>{parts.title}</h2>
+				<ol>
+					{
+						parts.items.map((part: { name: string; text: string }) => (
+							<li data-note>
+								<h3>{part.name}</h3>
+								<p>{part.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</div>
+	</div>
+</section>
+
+<script>
+	import { initBench } from "../scripts/bench";
+	initBench(document.querySelector("[data-bench]"));
+</script>
+
+<style>
+	.bench {
+		--s: max(calc(100vw / 3400), calc(100svh / 1657));
+		--left: min(0px, calc(100vw - 2630 * var(--s)));
+		position: relative;
+		background: var(--plaster-shade);
+	}
+
+	.stage {
+		position: sticky;
+		top: 0;
+		height: 100svh;
+		overflow: hidden;
+	}
+
+	.scene {
+		position: absolute;
+		left: var(--left);
+		top: calc(100svh - 2330 * var(--s));
+		width: calc(3400 * var(--s));
+		height: calc(2600 * var(--s));
+		transform-origin: 0 0;
+		transition: transform 1100ms cubic-bezier(0.3, 0, 0.15, 1);
+	}
+
+	.scene :global(img) {
+		width: 100%;
+		max-width: none;
+		height: 100%;
+	}
+
+	.film {
+		position: absolute;
+		left: calc(1040 * var(--s));
+		top: calc(1260 * var(--s));
+		width: calc(2060 * var(--s));
+		height: calc(860 * var(--s));
+		pointer-events: none;
+		transition: opacity 220ms;
+	}
+
+	.crank,
+	.ring {
+		position: absolute;
+		left: calc((var(--x) - var(--r)) * var(--s));
+		top: calc((var(--y) - var(--r)) * var(--s));
+		width: calc(2 * var(--r) * var(--s));
+		height: calc(2 * var(--r) * var(--s));
+		border-radius: 50%;
+	}
+
+	.crank {
+		cursor: grab;
+		touch-action: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.crank:focus-visible {
+		border-radius: 50%;
+	}
+
+	.crank:active {
+		cursor: grabbing;
+	}
+
+	.ring {
+		border: calc(3px / var(--zoom, 1)) solid var(--blue);
+		opacity: 0;
+		transform: scale(1.12);
+		transition:
+			opacity 300ms,
+			transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		pointer-events: none;
+	}
+
+	.ring[data-on] {
+		opacity: 1;
+		transform: none;
+	}
+
+	.sharp {
+		position: absolute;
+		left: calc(1000 * var(--s));
+		top: calc(1180 * var(--s));
+		width: calc(1720 * var(--s)) !important;
+		height: calc(960 * var(--s)) !important;
+		opacity: 0;
+		transition: opacity 260ms;
+		pointer-events: none;
+	}
+
+	.sharp[data-on] {
+		opacity: 1;
+	}
+
+	.hint,
+	.again {
+		position: absolute;
+		left: calc(1090 * var(--s));
+		top: calc(2096 * var(--s));
+	}
+
+	.hint {
+		color: #fff;
+		font-size: 1.125rem;
+		font-weight: 560;
+		white-space: nowrap;
+		text-shadow: 0 0 14px rgb(43 29 21 / 0.55);
+	}
+
+	.again {
+		margin-top: 0.4rem;
+	}
+
+	[hidden],
+	.bench[data-near] :is(.hint, .again) {
+		display: none;
+	}
+
+	/* The script scrolls over the pinned stage and lets the pointer through. */
+	.script {
+		position: relative;
+		margin-top: -100svh;
+		pointer-events: none;
+	}
+
+	.script :is(a, button) {
+		pointer-events: auto;
+	}
+
+	.hero {
+		position: relative;
+		height: 100svh;
+		padding: 0 var(--gutter);
+	}
+
+	.bar {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-top: clamp(1.1rem, 2.6vw, 1.9rem);
+		font-size: 1rem;
+	}
+
+	.bar a {
+		color: inherit;
+	}
+
+	.narrow {
+		display: none;
+	}
+
+	.name {
+		font-weight: 620;
+	}
+
+	.pitch h1 {
+		max-width: 12.5em;
+		margin-top: clamp(1.2rem, 5svh, 3.6rem);
+		font-size: clamp(2.5rem, min(5.6vw, 9.4svh), 6.2rem);
+		line-height: 0.98;
+		letter-spacing: -0.035em;
+	}
+
+	.lead {
+		width: min(25rem, calc(var(--left) + 1010 * var(--s) - var(--gutter)));
+		margin: clamp(1.2rem, 4svh, 2.6rem) 0 clamp(1.2rem, 3.4svh, 2rem);
+		font-size: clamp(1rem, 0.85rem + 0.4vw, 1.25rem);
+	}
+
+	.opened {
+		height: 330svh;
+		margin-top: 110svh;
+	}
+
+	/* Without the script the notes are a plain column beside the machine. */
+	.notes {
+		position: sticky;
+		top: 0;
+		height: 100svh;
+		padding: clamp(1.8rem, 6svh, 5rem) var(--gutter) 0;
+	}
+
+	.notes h2 {
+		max-width: 11em;
+		font-size: clamp(2.3rem, min(5.2vw, 8.6svh), 5.6rem);
+		line-height: 1;
+	}
+
+	ol {
+		display: grid;
+		gap: 1.5rem;
+		width: min(27rem, calc(735 * var(--s)));
+		margin-top: 1.6rem;
+		list-style: none;
+	}
+
+	h3 {
+		font-size: 1.25em;
+		line-height: 1.2;
+	}
+
+	li p {
+		margin-top: 0.35em;
+		line-height: 1.42;
+	}
+
+	[data-live] .notes h2,
+	[data-live] li {
+		opacity: 0;
+		transition: opacity 320ms;
+	}
+
+	[data-live] :is(.notes h2, li)[data-on] {
+		opacity: 1;
+	}
+
+	/* Close-ups: each note hangs in the empty part of the frame next to its subject. */
+	[data-live] ol {
+		position: absolute;
+		inset: 0;
+		display: block;
+		width: auto;
+		margin: 0;
+	}
+
+	[data-live] li {
+		position: absolute;
+		left: var(--left);
+		bottom: var(--bottom);
+		width: var(--width);
+		font-size: clamp(1.125rem, calc(var(--k) * 1.42rem), 1.75rem);
+	}
+
+	[data-live] li[data-on] {
+		transition-delay: 500ms;
+	}
+
+	/* Squarer windows step back so that the whole machine stays in view. */
+	@media (max-aspect-ratio: 3 / 2) {
+		.bench {
+			--s: max(calc(100vw / 3400), calc(100svh / 2010));
+		}
+	}
+
+	/* Close to square, the pitch no longer fits beside the machine: it goes above. */
+	@media (max-aspect-ratio: 5 / 4) {
+		.pitch h1 {
+			margin-top: clamp(0.8rem, 2.6svh, 2.4rem);
+		}
+
+		.lead {
+			width: auto;
+			max-width: 36rem;
+			margin: 1.1rem 0;
+		}
+	}
+
+	@media (max-width: 899px), (max-aspect-ratio: 17 / 20) {
+		.bench {
+			--s: calc(100vw / 1580);
+		}
+
+		.scene {
+			left: calc(50vw - 1830 * var(--s));
+			top: calc(100svh - 2570 * var(--s));
+			mask-image: linear-gradient(transparent, #000 22%);
+		}
+
+		.pitch h1 {
+			margin-top: clamp(1rem, 3.4svh, 2.4rem);
+			font-size: clamp(2.2rem, min(10.6vw, 6.4svh), 4.6rem);
+		}
+
+		.wide {
+			display: none;
+		}
+
+		.narrow {
+			display: inline;
+		}
+
+		.lead {
+			width: auto;
+			max-width: 32rem;
+			margin: clamp(0.7rem, 2svh, 1.4rem) 0;
+			line-height: 1.42;
+		}
+
+		.hint,
+		.again {
+			left: calc(1830 * var(--s) - 50vw + var(--gutter));
+			top: calc(2110 * var(--s));
+		}
+	}
+
+	@media (max-width: 899px) and (max-height: 700px) {
+		.pitch h1 {
+			font-size: clamp(2rem, min(9.6vw, 5.8svh), 4rem);
+		}
+
+		.lead {
+			font-size: 0.9688rem;
+		}
+
+		.pitch .button {
+			min-height: 2.9rem;
+		}
+	}
+
+	/* No room beside the subject on a phone: the note sits right above it. */
+	@media (max-width: 899px) {
+		[data-live] ol {
+			display: grid;
+			inset: 0 0 auto;
+			padding: 1.8rem var(--gutter) 1.6rem;
+			background: var(--plaster);
+			opacity: 0;
+			transition: opacity 260ms;
+		}
+
+		[data-near] ol {
+			opacity: 1;
+		}
+
+		[data-live] li {
+			position: static;
+			grid-area: 1 / 1;
+			width: auto;
+			font-size: 1.1875rem;
+		}
+	}
+</style>

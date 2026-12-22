@@ -1,32 +1,40 @@
 # Conventions du projet
 
 ## Contexte
-Site vitrine d'un développeur freelance étudiant (ingénieur civil).
-Cible : commerces, indépendants, PME et ASBL de la région de Charleroi.
+Site personnel de Nicolas Pruneau, étudiant en première année de master
+d'ingénieur civil en informatique à l'ULB, basé à Bruxelles.
+Cible : indépendants, commerces, PME, ASBL et jeunes entreprises qui ont un
+problème concret à confier (outil interne, prototype, parfois un site).
+
+## Concept
+Une machine classe des documents à la place du visiteur. La feuille bleue sort
+de la règle et lui revient. Le bleu est réservé à ce qui appartient à une
+personne : manivelle, feuille mise de côté, liens, boutons.
+La main entraîne la ligne ; une feuille lâchée tombe seule, jusqu'au bout.
+La page va du jour (accueil) au soir (contact). Voir `render/README.md`.
 
 ## Contraintes techniques
-- Sortie 100 % statique, déployée sur Cloudflare Pages
+- Sortie statique Astro, servie par un Worker Cloudflare qui traite aussi
+  `POST /api/contact`
 - Pas de framework JS lourd, pas de dépendance non justifiée
-- Polices auto-hébergées (RGPD)
-- Aucun service tiers côté client
+- La 3D est rendue à l'avance : aucun WebGL chez le visiteur
+- Polices auto-hébergées (RGPD), aucun service tiers côté client
 - Mobile d'abord
 - Cible Lighthouse ≥ 95 sur les 4 axes
 
-## Contraintes de design
-- Sobre, élégant, professionnel. Ne doit PAS avoir l'air généré par IA.
-- Interdits : dégradés violet/bleu, glassmorphism, emojis comme icônes,
-  ombres portées partout, animations au scroll, illustrations undraw,
-  sections features 3 colonnes génériques.
-- Voir design-bref.md pour la direction visuelle validée.
-
 ## Contraintes de contenu
-- Aucun texte inventé, aucun placeholder en production.
-- Le contenu de référence est dans content/copy.md.
+- Textes dans `src/data/copy.js`, typographie française appliquée à la compilation
+- Français de Belgique, vouvoiement, première personne ; « nous » pour l'équipe,
+  « je » pour la contribution de Nicolas
+- Aucun client, résultat, diplôme ou témoignage inventé
+- Les démonstrations n'ont pas de mention sous l'image : leurs contenus doivent donc se
+  lire d'eux-mêmes comme génériques (« Nom A », « Source 1 »), jamais comme un vrai résultat
+- Le projet de recherche automatisée reste abstrait : ni secteur, ni commanditaire,
+  ni nature des données, ni sources
 
 ## Fichiers non versionnés
-`plan.md`, `design-bref.md` et `content/` contiennent la stratégie et les
-tarifs internes : ils ne sont jamais commités (voir `.gitignore`). Ce sont
-des documents de travail locaux, pas des artefacts du repo public.
+`plan.md`, `design-bref.md`, `PRODUCT.md` et `content/` sont d'anciens documents
+de travail locaux : ils ne décrivent plus le site et ne sont jamais commités.
 
 ## Développement
 
