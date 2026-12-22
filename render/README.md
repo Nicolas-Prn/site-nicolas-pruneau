@@ -1,0 +1,50 @@
+# The document sorter
+
+Every picture of the machine on the site is rendered ahead of time with Blender Cycles. Visitors only
+download images: there is no 3D engine, no WebGL and no GPU requirement on their side.
+
+| File | Role |
+|---|---|
+| `papers.py` | Draws the sheets (invented contents) and extracts the label font |
+| `sorter.py` | The scene: geometry, materials, light, camera, where every sheet is at any time |
+| `render.sh` | Renders all final images into `~/renders/sorter` (resumable) |
+| `encode.mjs` | Produces `src/assets/machine/*.webp` and `public/machine/{l,m}/*.webp` |
+
+```bash
+uv run --with pillow --with fonttools --with brotli python render/papers.py ~/renders/papers
+uv venv ~/renders/.venv --python 3.13 && uv pip install --python ~/renders/.venv/bin/python bpy
+PY=~/renders/.venv/bin/python render/render.sh all      # stills | details | tray | line | drop
+$PY render/sorter.py points --out src/data/scene.json   # after any change to geometry, timing or camera
+node render/encode.mjs
+```
+
+On devbox, Cycles finds the AMD GPU once `LD_LIBRARY_PATH` points at a directory holding
+`libamdhip64.so` (PyTorch ships one).
+
+## Two clocks
+
+The crank and gravity are independent, so they are rendered as separate layers.
+
+- `line` has 161 frames, six degrees of crank each: crank, pulleys, pegs and the sheets still held.
+  A sheet disappears from this sequence at its release frame.
+- `drop-<k>` is the fall of sheet `k`, played at 40 frames per second from the moment the line passes
+  its release frame. It always plays to the end, even if the crank stops. Its last frame is the filed
+  sheet, which stays on the canvas.
+- A ratchet in `bench.js` keeps the line from running back past the last released sheet.
+
+`src/data/scene.json` carries the release frames, clip windows and landmarks from the scene to the page.
+
+## How the page uses it
+
+- All stage images share one virtual camera of 3400 x 3400 px. The stills keep its top 2600 rows, and
+  `Bench.astro` positions everything in those virtual pixels, `--s` being the length of one of them.
+- A frame holds only the pixels that differ from its reference, on a transparent ground, so any frame
+  can be drawn alone and the still stays sharp around it.
+- The resting sheets and every fourth frame load once the page has finished. The others follow on the
+  first scroll, press or key. Until a frame has arrived, the nearest one is shown. Narrow screens and
+  slow connections get the `m` set; 2G and data saver stop at a quarter of the frames.
+
+## The colour rule
+
+Blue marks what belongs to a person: the crank handle, the sheet the machine sets aside, links and
+buttons. Nothing else on the site is blue.
