@@ -26,7 +26,7 @@ const rings: Record<string, string> = {
 				src={day}
 				formats={["avif", "webp"]}
 				widths={[1100, 1700, 2300, 3400]}
-				sizes="(max-width: 899px) 215vw, max(100vw, 205svh)"
+				sizes="(max-width: 899px), (max-aspect-ratio: 17/20) 215vw, max(100vw, 205svh)"
 				quality={72}
 				loading="eager"
 				fetchpriority="high"
@@ -100,7 +100,7 @@ const rings: Record<string, string> = {
 <style>
 	.bench {
 		--s: max(calc(100vw / 3400), calc(100svh / 1657));
-		--left: min(0px, calc(100vw - 2420 * var(--s)));
+		--left: min(0px, calc(100vw - 2630 * var(--s)));
 		position: relative;
 		background: var(--plaster-shade);
 	}
@@ -306,7 +306,27 @@ const rings: Record<string, string> = {
 		line-height: 1.45;
 	}
 
-	@media (max-width: 899px) {
+	/* Squarer windows step back so that the whole machine stays in view. */
+	@media (max-aspect-ratio: 3 / 2) {
+		.bench {
+			--s: max(calc(100vw / 3400), calc(100svh / 2010));
+		}
+	}
+
+	/* Close to square, the pitch no longer fits beside the machine: it goes above. */
+	@media (max-aspect-ratio: 5 / 4) {
+		.pitch h1 {
+			margin-top: clamp(0.8rem, 2.6svh, 2.4rem);
+		}
+
+		.lead {
+			width: auto;
+			max-width: 36rem;
+			margin: 1.1rem 0;
+		}
+	}
+
+	@media (max-width: 899px), (max-aspect-ratio: 17 / 20) {
 		.bench {
 			--s: calc(100vw / 1580);
 		}
